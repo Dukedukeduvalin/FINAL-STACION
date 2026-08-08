@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<TWINS>
+  <PARAM id="bassMode" value="6.0"/>
+  <PARAM id="extension" value="2.0"/>
+  <PARAM id="humanizeTiming" value="8.0"/>
+  <PARAM id="humanizeVelocity" value="0.25"/>
+  <PARAM id="mode" value="4.0"/>
+  <PARAM id="root" value="0.0"/>
+  <PARAM id="scale" value="4.0"/>
+  <PARAM id="secondaryDominants" value="1.0"/>
+  <PARAM id="smartBass" value="1.0"/>
+  <PARAM id="swing" value="0.1499999910593033"/>
+  <PARAM id="voicing" value="3.0"/>
+</TWINS>

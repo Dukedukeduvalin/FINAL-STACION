@@ -16,7 +16,7 @@ inline constexpr std::array<const char*, 12> kRootNoteNames = {
     "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"
 };
 
-inline const char* rootNoteName(RootNote r) { return kRootNoteNames[static_cast<int>(r)]; }
+inline const char* rootNoteName(RootNote r) { return kRootNoteNames[static_cast<size_t>(r)]; }
 
 // Extension level used by the Shift System (Shift/Ctrl/Alt/Space) and by
 // Composer/Performance modes when stacking a diatonic chord in thirds.

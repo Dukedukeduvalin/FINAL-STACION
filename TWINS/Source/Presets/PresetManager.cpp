@@ -11,9 +11,16 @@ juce::File PresetManager::defaultPresetDirectory()
     return dir;
 }
 
-PresetManager::PresetManager(juce::File presetDirectory) : presetDir(std::move(presetDirectory))
+PresetManager::PresetManager(juce::File presetDirectory, juce::File factoryDirectory)
+    : presetDir(std::move(presetDirectory)), factoryDir(std::move(factoryDirectory))
 {
     presetDir.createDirectory();
+}
+
+bool PresetManager::isFactoryPresetName(const juce::String& name) const
+{
+    return factoryDir != juce::File()
+        && factoryDir.getChildFile(name + ".twinspreset").existsAsFile();
 }
 
 juce::var PresetManager::readIndex() const
@@ -58,7 +65,9 @@ bool PresetManager::savePreset(const juce::String& name, const juce::ValueTree& 
 
 bool PresetManager::loadPreset(const juce::String& name, juce::ValueTree& outState) const
 {
-    const auto file = presetDir.getChildFile(name + ".twinspreset");
+    auto file = presetDir.getChildFile(name + ".twinspreset");
+    if (!file.existsAsFile() && factoryDir != juce::File())
+        file = factoryDir.getChildFile(name + ".twinspreset");
     if (!file.existsAsFile())
         return false;
 
@@ -72,6 +81,9 @@ bool PresetManager::loadPreset(const juce::String& name, juce::ValueTree& outSta
 
 bool PresetManager::deletePreset(const juce::String& name)
 {
+    if (isFactoryPresetName(name))
+        return false; // factory content is read-only
+
     const auto file = presetDir.getChildFile(name + ".twinspreset");
     const bool removed = !file.existsAsFile() || file.deleteFile();
 
@@ -108,20 +120,32 @@ std::vector<PresetInfo> PresetManager::allPresets() const
     auto index = readIndex();
     auto* obj = index.getDynamicObject();
 
-    for (const auto& file : presetDir.findChildFiles(juce::File::findFiles, false, "*.twinspreset"))
+    auto collect = [&](const juce::File& dir, bool factory)
     {
-        PresetInfo info;
-        info.name = file.getFileNameWithoutExtension();
-        info.file = file;
-
-        if (obj != nullptr && obj->hasProperty(info.name))
+        for (const auto& file : dir.findChildFiles(juce::File::findFiles, false, "*.twinspreset"))
         {
-            const auto entry = obj->getProperty(info.name);
-            info.tags = juce::StringArray::fromTokens(entry.getProperty("tags", "").toString(), ",", "");
-            info.favorite = entry.getProperty("favorite", false);
+            PresetInfo info;
+            info.name = file.getFileNameWithoutExtension();
+            info.file = file;
+            info.isFactory = factory;
+
+            // Favorites are tracked in the user index even for factory
+            // presets, so "favorite" survives across plugin updates that
+            // ship new factory content.
+            if (obj != nullptr && obj->hasProperty(info.name))
+            {
+                const auto entry = obj->getProperty(info.name);
+                info.tags = juce::StringArray::fromTokens(entry.getProperty("tags", "").toString(), ",", "");
+                info.favorite = entry.getProperty("favorite", false);
+            }
+            results.push_back(std::move(info));
         }
-        results.push_back(std::move(info));
-    }
+    };
+
+    collect(presetDir, false);
+    if (factoryDir != juce::File())
+        collect(factoryDir, true);
+
     return results;
 }
 

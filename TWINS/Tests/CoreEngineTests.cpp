@@ -40,6 +40,23 @@ int main()
     const auto& naturalMinor = ScaleEngine::intervalsFor(ScaleType::NaturalMinor);
     CHECK((naturalMinor == std::vector<int>{0,2,3,5,7,8,10}));
 
+    // Every scale must be a well-formed ascending 12-EDO interval set
+    // starting at 0 and wrapping to exactly 12 semitones — this is what
+    // makes it safe to add scales by just appending table rows.
+    {
+        bool allWellFormed = true;
+        for (const auto& info : ScaleEngine::allScales())
+        {
+            const auto& ivs = info.intervals;
+            if (ivs.empty() || ivs.front() != 0) { allWellFormed = false; break; }
+            for (size_t i = 1; i < ivs.size(); ++i)
+                if (ivs[i] <= ivs[i - 1] || ivs[i] >= 12) { allWellFormed = false; break; }
+        }
+        std::printf("  scale library size: %zu\n", ScaleEngine::allScales().size());
+        CHECK(allWellFormed);
+        CHECK(ScaleEngine::allScales().size() >= 90);
+    }
+
     // --- ChordEngine: the exact "Root C / Natural Minor" example from spec
     {
         const int rootPc = static_cast<int>(RootNote::C);

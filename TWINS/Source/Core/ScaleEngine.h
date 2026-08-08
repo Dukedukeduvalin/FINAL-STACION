@@ -38,6 +38,29 @@ enum class ScaleType : int
     // Indian / Carnatic-inspired
     Purvi, Todi, Marva, Bhairav, AhirBhairav,
 
+    // Additional modal/symmetric/world scales (see ScaleEngine.cpp for the
+    // full modal derivations of the Harmonic Major, Double Harmonic and
+    // Neapolitan families, verified programmatically to be well-formed
+    // 12-tone interval sets before being added here).
+    MajorLocrian, LeadingWholeTone, AugmentedScale, AugmentedScaleInverted,
+    Prometheus, PrometheusNeapolitan, TritoneScale, TwoSemitoneTritoneScale,
+    CompositeBlues, MajorBlues, BebopMelodicMinor, BebopHarmonicMinor,
+    ManGong, Kumoi, HonKumoiJoshi, PelogApprox, Spanish8Tone,
+
+    // Cross-cultural aliases: the same pitch collection under the name a
+    // different tradition knows it by (a real, common practice in scale
+    // references — not a new sound, a familiar name for players coming
+    // from that tradition). Named honestly, with the Western equivalent
+    // spelled out in ScaleEngine.cpp's display name.
+    Algerian, FreygishAhavaRaba, KafiThaat, BhairaviThaat, YamanThaat,
+    KhamajThaat, AsavariThaat,
+
+    HarmonicMajorII, HarmonicMajorIII, HarmonicMajorIV, HarmonicMajorVI, HarmonicMajorVII,
+    DoubleHarmonicII, DoubleHarmonicIII, Oriental, DoubleHarmonicVI, DoubleHarmonicVII,
+    NeapolitanMinorII, NeapolitanMinorIII, NeapolitanMinorIV, NeapolitanMinorV,
+    NeapolitanMinorVI, NeapolitanMinorVII,
+    NeapolitanMajorIII, NeapolitanMajorIV, NeapolitanMajorVI, NeapolitanMajorVII,
+
     Custom,
 
     Count

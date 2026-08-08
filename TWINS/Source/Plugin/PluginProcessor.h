@@ -4,6 +4,9 @@
 #include <array>
 #include <unordered_map>
 #include "../Core/TwinsEngine.h"
+#include "../License/TwinsUnlockStatus.h"
+#include "../Update/UpdateManager.h"
+#include "../Presets/PresetManager.h"
 
 namespace twins {
 
@@ -20,6 +23,7 @@ public:
 
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
+    using AudioProcessor::processBlock;
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
     juce::AudioProcessorEditor* createEditor() override;
@@ -48,13 +52,39 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
     TwinsEngine& engine() { return twinsEngine; }
+    TwinsUnlockStatus& licenseStatus() { return unlockStatus; }
+    UpdateManager& updateManager() { return updates; }
+    PresetManager& presets() { return presetManager; }
 
     static constexpr int kChordChannel = 1;
     static constexpr int kBassChannel = 2;
 
 private:
-    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     TwinsSettings buildSettingsFromParameters() const;
+
+    // Applies the trial/license gate in place: once the trial has expired
+    // without a valid key, playing still works (no audio dropouts, no
+    // random-mute watermarking of the user's ideas) but Root/Scale are
+    // pinned to C Natural Minor until a key is entered. See
+    // docs/ARCHITECTURE.md "License Manager" for why this restriction (not
+    // a harsher one) was chosen.
+    void applyLicenseGate(TwinsSettings& settings) const;
+
+    // Best-effort location for factory content installed alongside the
+    // plugin binary. Not yet verified against a real installer on Windows/
+    // macOS (none exists yet) — see docs/ARCHITECTURE.md "Factory presets".
+    // If nothing is found there, PresetManager simply shows zero factory
+    // presets rather than failing.
+    static juce::File resolveFactoryPresetDirectory();
+
+    TwinsUnlockStatus unlockStatus;
+    PresetManager presetManager { PresetManager::defaultPresetDirectory(), resolveFactoryPresetDirectory() };
+    // No real manifest host exists for this project yet — this URL is a
+    // placeholder. Point it at a real static JSON file (S3, GitHub Pages,
+    // whatever) shaped like {"latestVersion":"0.2.0","changelog":"...",
+    // "downloadUrl":"https://..."} before shipping, or update checks will
+    // just fail closed (never blocks playing — see UpdateManager.h).
+    UpdateManager updates { juce::URL("https://example.com/twins/update-manifest.json") };
 
     struct QueuedEvent
     {

@@ -67,6 +67,67 @@ const std::vector<ScaleInfo>& table()
         { ScaleType::Marva,              "Marva",                 {0,1,4,6,7,9,11} },
         { ScaleType::Bhairav,            "Bhairav",               {0,1,4,5,7,8,11} },
         { ScaleType::AhirBhairav,        "Ahir Bhairav",          {0,1,4,5,7,9,10} },
+
+        { ScaleType::MajorLocrian,       "Major Locrian",         {0,2,4,5,6,8,10} },
+        { ScaleType::LeadingWholeTone,   "Leading Whole Tone",    {0,2,4,6,8,10,11} },
+        { ScaleType::AugmentedScale,     "Augmented Scale",       {0,3,4,7,8,11} },
+        { ScaleType::AugmentedScaleInverted, "Augmented Scale (Inverted)", {0,1,4,5,8,9} },
+        { ScaleType::Prometheus,         "Prometheus",            {0,2,4,6,9,10} },
+        { ScaleType::PrometheusNeapolitan, "Prometheus Neapolitan", {0,1,4,6,9,10} },
+        { ScaleType::TritoneScale,       "Tritone Scale",         {0,1,4,6,7,10} },
+        { ScaleType::TwoSemitoneTritoneScale, "Two-Semitone Tritone", {0,1,2,6,7,8} },
+        { ScaleType::CompositeBlues,     "Composite Blues",       {0,2,3,4,5,7,9,10} },
+        { ScaleType::MajorBlues,         "Major Blues",           {0,2,3,4,7,9} },
+        { ScaleType::BebopMelodicMinor,  "Bebop Melodic Minor",   {0,2,3,5,7,9,10,11} },
+        { ScaleType::BebopHarmonicMinor, "Bebop Harmonic Minor",  {0,2,3,5,7,8,9,11} },
+        { ScaleType::ManGong,            "Man Gong",              {0,3,5,8,10} },
+        { ScaleType::Kumoi,              "Kumoi",                 {0,2,3,7,9} },
+        { ScaleType::HonKumoiJoshi,      "Hon Kumoi Joshi",       {0,1,5,7,8} },
+        { ScaleType::PelogApprox,        "Pelog (approx.)",       {0,1,3,7,8} },
+        { ScaleType::Spanish8Tone,       "Spanish 8-Tone",        {0,1,3,4,5,7,8,10} },
+
+        // Cross-cultural aliases — same pitch collection, the name a
+        // different tradition uses for it (Western equivalent spelled out).
+        { ScaleType::Algerian,           "Algerian (= Hungarian Minor)", {0,2,3,6,7,8,11} },
+        { ScaleType::FreygishAhavaRaba,  "Freygish / Ahava Raba (= Phrygian Dominant)", {0,1,4,5,7,8,10} },
+        { ScaleType::KafiThaat,          "Kafi Thaat (= Dorian)", {0,2,3,5,7,9,10} },
+        { ScaleType::BhairaviThaat,      "Bhairavi Thaat (= Phrygian)", {0,1,3,5,7,8,10} },
+        { ScaleType::YamanThaat,         "Yaman Thaat (= Lydian)", {0,2,4,6,7,9,11} },
+        { ScaleType::KhamajThaat,        "Khamaj Thaat (= Mixolydian)", {0,2,4,5,7,9,10} },
+        { ScaleType::AsavariThaat,       "Asavari Thaat (= Natural Minor)", {0,2,3,5,7,8,10} },
+
+        // Harmonic Major family (modes II, III, IV, VI, VII — mode I is
+        // HarmonicMajor above, mode V duplicates Ahir Bhairav so it's
+        // intentionally not listed twice).
+        { ScaleType::HarmonicMajorII,    "Harmonic Major II",     {0,2,3,5,6,9,10} },
+        { ScaleType::HarmonicMajorIII,   "Harmonic Major III",    {0,1,3,4,7,8,10} },
+        { ScaleType::HarmonicMajorIV,    "Harmonic Major IV",     {0,2,3,6,7,9,11} },
+        { ScaleType::HarmonicMajorVI,    "Harmonic Major VI",     {0,3,4,6,8,9,11} },
+        { ScaleType::HarmonicMajorVII,   "Harmonic Major VII",    {0,1,3,5,6,8,9} },
+
+        // Double Harmonic family (mode IV duplicates Algerian/Hungarian
+        // Minor above so it's intentionally not listed twice; mode V is
+        // the well-known "Oriental" scale).
+        { ScaleType::DoubleHarmonicII,   "Double Harmonic II",    {0,3,4,6,7,10,11} },
+        { ScaleType::DoubleHarmonicIII,  "Double Harmonic III",   {0,1,3,4,7,8,9} },
+        { ScaleType::Oriental,           "Oriental",              {0,1,4,5,6,9,10} },
+        { ScaleType::DoubleHarmonicVI,   "Double Harmonic VI",    {0,3,4,5,8,9,11} },
+        { ScaleType::DoubleHarmonicVII,  "Double Harmonic VII",   {0,1,2,5,6,8,9} },
+
+        // Neapolitan Minor family (modes II-VII)
+        { ScaleType::NeapolitanMinorII,  "Neapolitan Minor II",   {0,2,4,6,7,10,11} },
+        { ScaleType::NeapolitanMinorIII, "Neapolitan Minor III",  {0,2,4,5,8,9,10} },
+        { ScaleType::NeapolitanMinorIV,  "Neapolitan Minor IV",   {0,2,3,6,7,8,10} },
+        { ScaleType::NeapolitanMinorV,   "Neapolitan Minor V",    {0,1,4,5,6,8,10} },
+        { ScaleType::NeapolitanMinorVI,  "Neapolitan Minor VI",   {0,3,4,5,7,9,11} },
+        { ScaleType::NeapolitanMinorVII, "Neapolitan Minor VII",  {0,1,2,4,6,8,9} },
+
+        // Neapolitan Major family (modes III, IV, VI, VII — modes II and V
+        // duplicate Leading Whole Tone and Mixolydian b6 above).
+        { ScaleType::NeapolitanMajorIII, "Neapolitan Major III",  {0,2,4,6,8,9,10} },
+        { ScaleType::NeapolitanMajorIV,  "Neapolitan Major IV",   {0,2,4,6,7,8,10} },
+        { ScaleType::NeapolitanMajorVI,  "Neapolitan Major VI",   {0,2,3,4,6,8,10} },
+        { ScaleType::NeapolitanMajorVII, "Neapolitan Major VII",  {0,1,2,4,6,8,10} },
     };
     return kScales;
 }
@@ -109,7 +170,7 @@ int ScaleEngine::degreeToMidi(const std::vector<int>& intervals, int rootMidi, i
     while (idx < 0) { idx += n; octaveShift -= 1; }
     while (idx >= n) { idx -= n; octaveShift += 1; }
 
-    return rootMidi + intervals[idx] + 12 * octaveShift;
+    return rootMidi + intervals[static_cast<size_t>(idx)] + 12 * octaveShift;
 }
 
 } // namespace twins

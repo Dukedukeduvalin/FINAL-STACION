@@ -12,6 +12,30 @@ on:
   workflow_dispatch: {}
 
 jobs:
+  build-linux-sanity:
+    # Not a shipping target (TWINS ships VST3/AU for Windows+macOS), but a
+    # fast, cheap sanity build: compiling on Linux catches real C++ errors
+    # in the plugin/core code a few minutes earlier than waiting on the
+    # Windows/macOS jobs below.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar dependencias de JUCE para Linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libgtk-3-dev libwebkit2gtk-4.1-dev \
+            libcurl4-openssl-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev
+
+      - name: Descargar JUCE 8.0.6
+        run: git clone --depth 1 --branch 8.0.6 https://github.com/juce-framework/JUCE.git TWINS/libs/JUCE
+
+      - name: Configurar con CMake
+        run: cmake -B build -S TWINS -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compilar VST3 + Standalone (Release)
+        run: cmake --build build --config Release -j"$(nproc)" --target TWINS_VST3 TWINS_Standalone
+
   build-windows:
     runs-on: windows-latest
     steps:
@@ -31,6 +55,12 @@ jobs:
         run: |
           mkdir -p artefacto
           find build -iname "TWINS.vst3" -exec cp -r {} artefacto/ \;
+
+      - name: Instalar factory presets en el bundle
+        shell: bash
+        run: |
+          mkdir -p "artefacto/TWINS.vst3/Contents/Resources/Presets/Factory"
+          cp TWINS/Presets/Factory/*.twinspreset "artefacto/TWINS.vst3/Contents/Resources/Presets/Factory/"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -61,6 +91,14 @@ jobs:
           mkdir -p artefacto
           find build -iname "TWINS.vst3" -exec cp -r {} artefacto/ \;
           find build -iname "TWINS.component" -exec cp -r {} artefacto/ \;
+
+      - name: Instalar factory presets en ambos bundles
+        shell: bash
+        run: |
+          for bundle in artefacto/TWINS.vst3 artefacto/TWINS.component; do
+            mkdir -p "$bundle/Contents/Resources/Presets/Factory"
+            cp TWINS/Presets/Factory/*.twinspreset "$bundle/Contents/Resources/Presets/Factory/"
+          done
 
       - uses: actions/upload-artifact@v4
         with:

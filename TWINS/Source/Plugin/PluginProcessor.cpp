@@ -1,67 +1,36 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "ParameterIDs.h"
+#include "ParameterLayout.h"
 #include "../KeyboardEngine/KeyboardEngine.h"
 
 namespace twins {
 
-namespace {
-
-juce::StringArray rootChoices()
+juce::File TwinsAudioProcessor::resolveFactoryPresetDirectory()
 {
-    juce::StringArray choices;
-    for (auto* name : kRootNoteNames) choices.add(name);
-    return choices;
-}
+    // The plugin binary sits inside a platform-specific location within the
+    // .vst3/.component bundle (e.g. Contents/x86_64-win/TWINS.vst3 on
+    // Windows, Contents/MacOS/TWINS on macOS's .component). Factory content
+    // should be installed at the bundle's Contents/Resources/Presets/Factory
+    // — walk upward from the running binary looking for a "Resources"
+    // sibling, which works whether that binary is two or three directories
+    // deep inside the bundle.
+    auto dir = juce::File::getSpecialLocation(juce::File::currentApplicationFile);
 
-juce::StringArray scaleChoices()
-{
-    juce::StringArray choices;
-    for (const auto& info : ScaleEngine::allScales()) choices.add(info.name);
-    return choices;
-}
+    for (int i = 0; i < 4 && dir.exists(); ++i)
+    {
+        dir = dir.getParentDirectory();
+        const auto candidate = dir.getChildFile("Resources/Presets/Factory");
+        if (candidate.isDirectory())
+            return candidate;
+    }
 
-} // namespace
-
-juce::AudioProcessorValueTreeState::ParameterLayout TwinsAudioProcessor::createParameterLayout()
-{
-    std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;
-
-    params.push_back(std::make_unique<juce::AudioParameterChoice>(
-        ParamID::root, "Root", rootChoices(), 0));
-    params.push_back(std::make_unique<juce::AudioParameterChoice>(
-        ParamID::scale, "Scale", scaleChoices(), 1)); // default: Natural Minor
-    params.push_back(std::make_unique<juce::AudioParameterChoice>(
-        ParamID::mode, "Mode",
-        juce::StringArray { "Single Note", "Piano", "Chord Mode", "Chord Performance",
-                             "Performance+", "Live", "Composer", "Guitar", "Orchestra" },
-        3));
-    params.push_back(std::make_unique<juce::AudioParameterChoice>(
-        ParamID::extension, "Extension",
-        juce::StringArray { "Triad", "7th", "9th", "11th", "13th" }, 0));
-    params.push_back(std::make_unique<juce::AudioParameterChoice>(
-        ParamID::voicing, "Voicing",
-        juce::StringArray { "Close", "Open", "Wide", "Drop 2", "Drop 3" }, 0));
-    params.push_back(std::make_unique<juce::AudioParameterChoice>(
-        ParamID::bassMode, "Bass Mode",
-        juce::StringArray { "Root", "Fifth", "Octave", "Walking", "808", "Manual", "Automatic" }, 0));
-    params.push_back(std::make_unique<juce::AudioParameterBool>(
-        ParamID::smartBass, "Smart Bass", true));
-    params.push_back(std::make_unique<juce::AudioParameterBool>(
-        ParamID::secondaryDominants, "Secondary Dominants", true));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
-        ParamID::humanizeTiming, "Humanize Timing", 0.0f, 30.0f, 0.0f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
-        ParamID::humanizeVelocity, "Humanize Velocity", 0.0f, 1.0f, 0.0f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(
-        ParamID::swing, "Swing", 0.0f, 1.0f, 0.0f));
-
-    return { params.begin(), params.end() };
+    return {};
 }
 
 TwinsAudioProcessor::TwinsAudioProcessor()
     : AudioProcessor(BusesProperties()) // no audio buses at all: pure MIDI effect
-    , apvts(*this, nullptr, "TWINS", createParameterLayout())
+    , apvts(*this, nullptr, "TWINS", createTwinsParameterLayout())
 {
     rootParam = dynamic_cast<juce::AudioParameterChoice*>(apvts.getParameter(ParamID::root));
     scaleParam = dynamic_cast<juce::AudioParameterChoice*>(apvts.getParameter(ParamID::scale));
@@ -94,7 +63,17 @@ TwinsSettings TwinsAudioProcessor::buildSettingsFromParameters() const
     s.humanize.swingAmount = swingParam->get();
     s.centerMidi = 60;
     s.bassOctaveMidi = 36;
+    applyLicenseGate(s);
     return s;
+}
+
+void TwinsAudioProcessor::applyLicenseGate(TwinsSettings& settings) const
+{
+    if (unlockStatus.isUnlocked() || unlockStatus.isTrialActive())
+        return;
+
+    settings.root = RootNote::C;
+    settings.scale = ScaleType::NaturalMinor;
 }
 
 void TwinsAudioProcessor::prepareToPlay(double, int) {}

@@ -43,6 +43,20 @@ private:
     std::unique_ptr<ButtonAttachment> smartBassAttachment, secondaryDominantsAttachment;
     std::unique_ptr<SliderAttachment> timingAttachment, velocityAttachment, swingAttachment;
 
+    // License Manager panel: status text, this machine's ID (the customer
+    // sends this to the vendor to receive a key-file), a box to paste the
+    // key-file text into, and an Activate button.
+    juce::Label licenseStatusLabel;
+    juce::TextEditor keyFileEntry;
+    juce::TextButton activateButton { "Activate" };
+    void refreshLicenseStatusLabel();
+    void attemptActivation();
+
+    // Update Manager: manual check only (see UpdateManager.h for why it's
+    // never automatic/silent).
+    juce::TextButton checkForUpdatesButton { "Check for Updates" };
+    juce::Label versionLabel;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TwinsAudioProcessorEditor)
 };
 

@@ -85,9 +85,55 @@ TwinsAudioProcessorEditor::TwinsAudioProcessorEditor(TwinsAudioProcessor& p)
 
     addAndMakeVisible(keyboard);
 
-    setSize(760, 480);
+    licenseStatusLabel.setJustificationType(juce::Justification::centredLeft);
+    licenseStatusLabel.setFont(juce::Font(juce::FontOptions(11.0f)));
+    licenseStatusLabel.setColour(juce::Label::textColourId, TwinsColours::goldDim);
+    addAndMakeVisible(licenseStatusLabel);
+    refreshLicenseStatusLabel();
+
+    keyFileEntry.setMultiLine(true);
+    keyFileEntry.setReturnKeyStartsNewLine(true);
+    keyFileEntry.setTextToShowWhenEmpty("Paste your TWINS key-file here...",
+                                         TwinsColours::goldDim.withAlpha(0.6f));
+    addAndMakeVisible(keyFileEntry);
+
+    activateButton.onClick = [this] { attemptActivation(); };
+    addAndMakeVisible(activateButton);
+
+    versionLabel.setText("v" + juce::String(kTwinsVersion), juce::dontSendNotification);
+    versionLabel.setJustificationType(juce::Justification::centredRight);
+    versionLabel.setColour(juce::Label::textColourId, TwinsColours::goldDim);
+    versionLabel.setFont(juce::Font(juce::FontOptions(11.0f)));
+    addAndMakeVisible(versionLabel);
+
+    checkForUpdatesButton.onClick = [this]
+    {
+        checkForUpdatesButton.setEnabled(false);
+        processor.updateManager().checkForUpdatesAsync([this](UpdateCheckResult result)
+        {
+            checkForUpdatesButton.setEnabled(true);
+
+            if (!result.checkSucceeded)
+            {
+                juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon,
+                    "TWINS Update Check", "Couldn't check for updates: " + result.errorMessage);
+                return;
+            }
+
+            const juce::String message = result.updateAvailable
+                ? "A new version (" + result.latestVersion + ") is available.\n\n" + result.changelog
+                      + "\n\nDownload: " + result.downloadUrl
+                : "You're up to date (v" + juce::String(kTwinsVersion) + ").";
+
+            juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon,
+                "TWINS Update Check", message);
+        });
+    };
+    addAndMakeVisible(checkForUpdatesButton);
+
+    setSize(760, 560);
     setResizable(true, true);
-    setResizeLimits(620, 400, 1400, 900);
+    setResizeLimits(620, 460, 1400, 960);
 }
 
 TwinsAudioProcessorEditor::~TwinsAudioProcessorEditor()
@@ -111,7 +157,10 @@ void TwinsAudioProcessorEditor::resized()
     auto area = getLocalBounds();
 
     auto header = area.removeFromTop(90);
-    logoLabel.setBounds(header.removeFromTop(56));
+    auto headerTopRight = header.removeFromTop(20);
+    checkForUpdatesButton.setBounds(headerTopRight.removeFromRight(130).reduced(2));
+    versionLabel.setBounds(headerTopRight.removeFromRight(50));
+    logoLabel.setBounds(header.removeFromTop(36));
     sloganLabel.setBounds(header);
 
     area.reduce(16, 12);
@@ -151,7 +200,51 @@ void TwinsAudioProcessorEditor::resized()
     placeKnob(swingSlider, swingLabel);
 
     area.removeFromTop(8);
+    auto licenseRow = area.removeFromBottom(64);
+    licenseStatusLabel.setBounds(licenseRow.removeFromTop(18));
+    activateButton.setBounds(licenseRow.removeFromRight(90).reduced(0, 2));
+    keyFileEntry.setBounds(licenseRow.reduced(0, 2));
+
+    area.removeFromBottom(6);
     keyboard.setBounds(area);
+}
+
+void TwinsAudioProcessorEditor::refreshLicenseStatusLabel()
+{
+    auto& status = processor.licenseStatus();
+    juce::String text;
+
+    if (status.isUnlocked())
+    {
+        text = "Licensed to " + status.getUserEmail();
+    }
+    else if (status.isTrialActive())
+    {
+        text = "Trial - " + juce::String(status.trialDaysRemaining())
+             + " day(s) remaining. This machine's ID: " + status.getLocalMachineIDs().joinIntoString(", ");
+    }
+    else
+    {
+        text = "Trial expired (Root/Scale locked to C Natural Minor). This machine's ID: "
+             + status.getLocalMachineIDs().joinIntoString(", ")
+             + " - send it to your vendor for a key-file, then paste it below.";
+    }
+
+    licenseStatusLabel.setText(text, juce::dontSendNotification);
+}
+
+void TwinsAudioProcessorEditor::attemptActivation()
+{
+    const auto result = processor.licenseStatus().applyKeyFile(keyFileEntry.getText());
+    if (result.wasOk())
+        keyFileEntry.clear();
+
+    refreshLicenseStatusLabel();
+
+    juce::AlertWindow::showMessageBoxAsync(
+        result.wasOk() ? juce::MessageBoxIconType::InfoIcon : juce::MessageBoxIconType::WarningIcon,
+        "TWINS License",
+        result.wasOk() ? "Thanks - TWINS is now licensed on this machine." : result.getErrorMessage());
 }
 
 } // namespace twins
