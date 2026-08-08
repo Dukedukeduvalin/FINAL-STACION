@@ -1,0 +1,9 @@
+-- Este proyecto NO siembra datos ficticios de negocio (sucursales, productos,
+-- usuarios de ejemplo). El catálogo de permisos y su matriz por rol ya se
+-- siembra en la migración 0009_seed_roles_permisos.sql (así se aplica también
+-- en el proyecto remoto vía `supabase db push`, no sólo en desarrollo local).
+--
+-- El primer usuario Administrador General y las sucursales reales de la
+-- distribuidora se dan de alta desde la aplicación (módulo Usuarios /
+-- Sucursales) o mediante el script documentado en README.md, con datos
+-- reales de la empresa.
