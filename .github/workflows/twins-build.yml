@@ -1,0 +1,69 @@
+name: TWINS - Compilar VST3 / AU
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'TWINS/**'
+      - '.github/workflows/twins-build.yml'
+  pull_request:
+    paths:
+      - 'TWINS/**'
+  workflow_dispatch: {}
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descargar JUCE 8.0.6
+        run: git clone --depth 1 --branch 8.0.6 https://github.com/juce-framework/JUCE.git TWINS/libs/JUCE
+
+      - name: Configurar con CMake
+        run: cmake -B build -S TWINS -G "Visual Studio 17 2022" -A x64
+
+      - name: Compilar (Release)
+        run: cmake --build build --config Release --target TWINS_VST3
+
+      - name: Empaquetar VST3
+        shell: bash
+        run: |
+          mkdir -p artefacto
+          find build -iname "TWINS.vst3" -exec cp -r {} artefacto/ \;
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TWINS-VST3-Windows
+          path: artefacto
+          retention-days: 30
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descargar JUCE 8.0.6
+        run: git clone --depth 1 --branch 8.0.6 https://github.com/juce-framework/JUCE.git TWINS/libs/JUCE
+
+      - name: Configurar con CMake (universal binary)
+        run: cmake -B build -S TWINS -G Xcode -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64"
+
+      - name: Compilar VST3 (Release)
+        run: cmake --build build --config Release --target TWINS_VST3
+
+      - name: Compilar AU (Release)
+        run: cmake --build build --config Release --target TWINS_AU
+
+      - name: Empaquetar VST3 + AU
+        shell: bash
+        run: |
+          mkdir -p artefacto
+          find build -iname "TWINS.vst3" -exec cp -r {} artefacto/ \;
+          find build -iname "TWINS.component" -exec cp -r {} artefacto/ \;
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TWINS-VST3-AU-macOS
+          path: artefacto
+          retention-days: 30
