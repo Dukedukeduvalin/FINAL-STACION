@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>BEBITOS SUITE</title>
+<link rel="icon" href="assets/logo-placeholder.svg">
+<link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= LICENCIA ================= -->
+  <div class="screen" id="screen-licencia">
+    <div class="centered-screen">
+      <div class="auth-card card">
+        <img class="logo-big" src="assets/logo-placeholder.svg" alt="BEBITOS">
+        <h1>BEBITOS SUITE</h1>
+        <div class="sub" id="licencia-sub">Activar software</div>
+        <div id="licencia-contenido"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LOGIN ================= -->
+  <div class="screen" id="screen-login">
+    <div class="centered-screen">
+      <div class="auth-card">
+        <img class="logo-big" id="login-logo" src="assets/logo-placeholder.svg" alt="logo">
+        <h1 id="login-negocio">BEBITOS</h1>
+        <div class="sub">Selecciona tu usuario</div>
+        <div class="user-picker" id="login-usuarios"></div>
+        <div id="login-pin-area" class="hidden">
+          <div class="pin-dots" id="login-pin-dots"></div>
+          <div class="pin-pad" id="login-pin-pad"></div>
+          <label style="display:flex;align-items:center;gap:8px;justify-content:center;margin-top:10px">
+            <input type="checkbox" id="login-recordar" style="width:auto;min-height:auto">
+            Recordar sesión en este dispositivo
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= APP PRINCIPAL ================= -->
+  <div class="screen" id="screen-app">
+    <div class="topbar">
+      <button class="icon-btn back-btn hidden" id="btn-back">←</button>
+      <div class="brand">
+        <img id="topbar-logo" src="assets/logo-placeholder.svg" alt="logo">
+        <div>
+          <div class="brand-name" id="topbar-title">BEBITOS</div>
+          <span class="session-info" id="topbar-session"></span>
+        </div>
+      </div>
+      <button class="icon-btn" id="btn-logout" title="Cerrar sesión">⏻</button>
+    </div>
+    <div class="content" id="content"></div>
+    <div class="bottom-nav" id="bottom-nav"></div>
+  </div>
+
+</div>
+
+<div id="print-area"></div>
+
+<script src="assets/js/db.js"></script>
+<script src="assets/js/util.js"></script>
+<script src="assets/js/audit.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/license.js"></script>
+<script src="assets/js/settings.js"></script>
+<script src="assets/js/catalog.js"></script>
+<script src="assets/js/inventory.js"></script>
+<script src="assets/js/pos.js"></script>
+<script src="assets/js/customers.js"></script>
+<script src="assets/js/layaways.js"></script>
+<script src="assets/js/purchasing.js"></script>
+<script src="assets/js/cashregister.js"></script>
+<script src="assets/js/reports.js"></script>
+<script src="assets/js/documents.js"></script>
+<script src="assets/js/backup.js"></script>
+<script src="assets/js/ui-core.js"></script>
+<script src="assets/js/ui-auth.js"></script>
+<script src="assets/js/ui-catalog.js"></script>
+<script src="assets/js/ui-inventory.js"></script>
+<script src="assets/js/ui-pos.js"></script>
+<script src="assets/js/ui-customers.js"></script>
+<script src="assets/js/ui-layaways.js"></script>
+<script src="assets/js/ui-purchasing.js"></script>
+<script src="assets/js/ui-cashregister.js"></script>
+<script src="assets/js/ui-reports.js"></script>
+<script src="assets/js/ui-settings.js"></script>
+<script src="assets/js/main.js"></script>
+</body>
+</html>

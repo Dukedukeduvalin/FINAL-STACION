@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Generador de Licencias — BEBITOS SUITE (PRIVADO)</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; max-width: 640px; margin: 30px auto; padding: 0 16px; background:#1c1618; color:#f2e9e4; }
+  h1 { font-size: 20px; }
+  .warn { background:#4a2020; border:1px solid #8a3a3a; padding:10px 14px; border-radius:8px; font-size:13px; margin-bottom:20px; }
+  label { display:block; margin: 14px 0 4px; font-size:13px; color:#d8c9c2; font-weight:600; }
+  input, select { width:100%; padding:10px; border-radius:8px; border:1px solid #5a4a48; background:#2a2224; color:#fff; box-sizing:border-box; font-size:15px; }
+  button { margin-top:20px; width:100%; padding:14px; border-radius:10px; border:none; background:#c98a9a; color:#2a1518; font-weight:800; font-size:16px; cursor:pointer; }
+  textarea { width:100%; height:120px; margin-top:14px; border-radius:8px; border:1px solid #5a4a48; background:#2a2224; color:#9fe6b0; padding:10px; font-family:monospace; font-size:12px; box-sizing:border-box; }
+  .result { margin-top: 10px; }
+  .copy-btn { background:#d4af7a; color:#3a2c14; margin-top:8px; }
+</style>
+</head>
+<body>
+  <h1>🔑 Generador de Licencias — BEBITOS SUITE</h1>
+  <div class="warn">
+    ARCHIVO PRIVADO. Contiene la llave privada de firma. NUNCA incluir este
+    archivo en el paquete entregado al cliente (BEBITOS). Úsalo solo tú,
+    el propietario del software, para emitir claves de licencia.
+  </div>
+
+  <label>Negocio / Cliente</label>
+  <input id="f-negocio" value="BEBITOS" placeholder="Nombre del negocio">
+
+  <label>Device ID (pedirlo desde la pantalla de activación del cliente)</label>
+  <input id="f-device" placeholder="Pegar el Device ID que te mande el cliente">
+
+  <label>Tipo de licencia</label>
+  <select id="f-tipo">
+    <option value="trial">Trial (15 días)</option>
+    <option value="mensual">Mensual</option>
+    <option value="anual">Anual</option>
+    <option value="permanente">Permanente</option>
+  </select>
+
+  <label>Fecha de vencimiento (se calcula sola, editable)</label>
+  <input id="f-vencimiento" type="date">
+
+  <button id="btn-generar">Generar licencia</button>
+
+  <div class="result">
+    <label>Clave de licencia (pegar en BEBITOS SUITE → Activar software)</label>
+    <textarea id="out-key" readonly placeholder="Aquí aparecerá la clave..."></textarea>
+    <button class="copy-btn" id="btn-copiar">Copiar clave</button>
+  </div>
+
+<script>
+// Llave PRIVADA ECDSA P-256 — SOLO EN ESTE ARCHIVO. Nunca copiar a index.html.
+const PRIVATE_JWK = {
+  key_ops: ["sign"],
+  ext: true,
+  kty: "EC",
+  x: "I05_O9lowGtzL7CbhSPYuVxtHoA1BviSp65Nfhz-oe0",
+  y: "RE9lDm5-7m61SOin_TLIbTjmnBsdv-0Vdx1Mzqf_Fjc",
+  crv: "P-256",
+  d: "BTpqbC5N5gHB2AsX3rYPTfJOm94a5oFPT05HeACtPKA",
+};
+
+function bufToB64url(buf) {
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function textToBuf(text) { return new TextEncoder().encode(text); }
+
+async function privateKey() {
+  return crypto.subtle.importKey("jwk", PRIVATE_JWK, { name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+}
+
+function calcularVencimiento(tipo) {
+  const d = new Date();
+  if (tipo === "trial") d.setDate(d.getDate() + 15);
+  else if (tipo === "mensual") d.setMonth(d.getMonth() + 1);
+  else if (tipo === "anual") d.setFullYear(d.getFullYear() + 1);
+  else if (tipo === "permanente") d.setFullYear(d.getFullYear() + 100);
+  return d.toISOString().slice(0, 10);
+}
+
+document.getElementById("f-tipo").addEventListener("change", (e) => {
+  document.getElementById("f-vencimiento").value = calcularVencimiento(e.target.value);
+});
+document.getElementById("f-vencimiento").value = calcularVencimiento("trial");
+
+document.getElementById("btn-generar").addEventListener("click", async () => {
+  const negocio = document.getElementById("f-negocio").value.trim();
+  const deviceId = document.getElementById("f-device").value.trim();
+  const tipo = document.getElementById("f-tipo").value;
+  const vencimiento = document.getElementById("f-vencimiento").value;
+  if (!negocio || !deviceId) {
+    alert("Negocio y Device ID son obligatorios.");
+    return;
+  }
+  const payload = {
+    licenseId: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+    businessName: negocio,
+    deviceId,
+    licenseType: tipo,
+    activationDate: new Date().toISOString(),
+    expirationDate: tipo === "permanente" ? null : new Date(vencimiento + "T23:59:59").toISOString(),
+    status: "activa",
+  };
+  const payloadB64 = bufToB64url(textToBuf(JSON.stringify(payload)));
+  const key = await privateKey();
+  const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, textToBuf(payloadB64));
+  const licenseKey = payloadB64 + "." + bufToB64url(signature);
+  document.getElementById("out-key").value = licenseKey;
+});
+
+document.getElementById("btn-copiar").addEventListener("click", () => {
+  const el = document.getElementById("out-key");
+  if (!el.value) return;
+  el.select();
+  navigator.clipboard && navigator.clipboard.writeText(el.value).catch(() => document.execCommand("copy"));
+});
+</script>
+</body>
+</html>
