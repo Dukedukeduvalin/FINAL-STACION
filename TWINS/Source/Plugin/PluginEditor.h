@@ -4,6 +4,7 @@
 #include "PluginProcessor.h"
 #include "TwinsLookAndFeel.h"
 #include "KeyboardComponent.h"
+#include "../Presets/PresetManager.h"
 
 namespace twins {
 
@@ -56,6 +57,21 @@ private:
     // never automatic/silent).
     juce::TextButton checkForUpdatesButton { "Check for Updates" };
     juce::Label versionLabel;
+
+    // Preset browser: factory presets first, then user presets, backed
+    // directly by PresetManager. Selecting a preset calls
+    // apvts.replaceState(), which drives every ComboAttachment/
+    // SliderAttachment/ButtonAttachment automatically — no manual UI sync
+    // needed beyond this box itself.
+    juce::ComboBox presetBox;
+    juce::TextEditor presetNameEntry;
+    juce::TextButton savePresetButton { "Save" };
+    juce::TextButton deletePresetButton { "Delete" };
+    std::vector<PresetInfo> presetList;
+    void refreshPresetList();
+    void loadSelectedPreset();
+    void saveCurrentAsPreset();
+    void deleteSelectedPreset();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TwinsAudioProcessorEditor)
 };

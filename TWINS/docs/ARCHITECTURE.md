@@ -14,7 +14,7 @@ Every module named in the product brief, and where it lives in code today.
 | Bass Engine (Smart Bass)      | Done | `Source/Core/BassEngine.{h,cpp}` |
 | Progression Engine           | Done (rule-based) | `Source/Core/ProgressionEngine.{h,cpp}` |
 | Humanize                      | Done | `Source/Core/HumanizeEngine.{h,cpp}` |
-| Preset Manager                  | Done (JSON index + XML snapshots + 10 verified factory presets); no browser UI yet | `Source/Presets/PresetManager.{h,cpp}`, `Presets/Factory/` |
+| Preset Manager                  | Done (JSON index + XML snapshots + 10 verified factory presets + UI browser) | `Source/Presets/PresetManager.{h,cpp}`, `Presets/Factory/`, `PluginEditor` |
 | DSP                              | N/A — TWINS emits MIDI only, no audio DSP | — |
 | UI / Renderer                     | Partial — functional layout, needs final art | `Source/Plugin/PluginEditor.*`, `TwinsLookAndFeel.*`, `KeyboardComponent.*` |
 | Theme Manager                       | Partial — one theme (ivory/black/gold) hardcoded in `TwinsLookAndFeel` | `Source/Plugin/TwinsLookAndFeel.{h,cpp}` |
@@ -249,8 +249,16 @@ logic is written to the correct convention for VST3/AU bundles but has
 for either here — so treat it as a documented best effort to verify once
 CI produces real artifacts, not a guarantee. If it doesn't resolve on some
 host, `allPresets()` just shows zero factory presets rather than erroring.
-There is currently no UI preset browser wired up to call `PresetManager` at
-all yet — `PluginProcessor::presets()` exposes it, ready for that UI work.
+
+**UI**: `PluginEditor` now has a preset browser row (below Root/Scale/Mode/
+etc.) — a `ComboBox` listing factory presets first then user presets
+(favorites and the `[factory]` tag shown inline), a name field, and Save/
+Delete buttons. Selecting a preset calls `apvts.replaceState()`, which
+automatically drives every `ComboBoxAttachment`/`SliderAttachment`/
+`ButtonAttachment` already wired to those parameters — the browser doesn't
+need to manually sync any other control. Delete refuses (with a message)
+on factory presets; Save writes through `PresetManager::savePreset()` using
+the plugin's current live state.
 
 ## Open work for a commercial release
 
@@ -262,10 +270,8 @@ In priority order:
    `TwinsLookAndFeel`/`KeyboardComponent` painting code.
 3. **AAX target**, once Avid SDK access exists.
 4. **Code signing + notarization + installers** for both platforms.
-5. **A preset browser UI** — `PresetManager` and 10 factory presets both
-   exist (see above); nothing in `PluginEditor` lists/loads them yet.
-6. **Host a real update manifest** and point `PluginProcessor.h`'s
+5. **Host a real update manifest** and point `PluginProcessor.h`'s
    placeholder URL at it.
-7. **Verify factory-preset bundle placement** on a real Windows/macOS build
+6. **Verify factory-preset bundle placement** on a real Windows/macOS build
    (see "Factory presets" above) and adjust `resolveFactoryPresetDirectory()`
    if the real bundle layout doesn't match what was assumed here.

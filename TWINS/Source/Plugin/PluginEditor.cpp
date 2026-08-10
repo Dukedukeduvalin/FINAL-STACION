@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include "ParameterIDs.h"
+#include <algorithm>
 
 namespace twins {
 
@@ -85,6 +86,19 @@ TwinsAudioProcessorEditor::TwinsAudioProcessorEditor(TwinsAudioProcessor& p)
 
     addAndMakeVisible(keyboard);
 
+    addAndMakeVisible(presetBox);
+    presetBox.onChange = [this] { loadSelectedPreset(); };
+    refreshPresetList();
+
+    presetNameEntry.setTextToShowWhenEmpty("New preset name...", TwinsColours::goldDim.withAlpha(0.6f));
+    addAndMakeVisible(presetNameEntry);
+
+    savePresetButton.onClick = [this] { saveCurrentAsPreset(); };
+    addAndMakeVisible(savePresetButton);
+
+    deletePresetButton.onClick = [this] { deleteSelectedPreset(); };
+    addAndMakeVisible(deletePresetButton);
+
     licenseStatusLabel.setJustificationType(juce::Justification::centredLeft);
     licenseStatusLabel.setFont(juce::Font(juce::FontOptions(11.0f)));
     licenseStatusLabel.setColour(juce::Label::textColourId, TwinsColours::goldDim);
@@ -131,9 +145,9 @@ TwinsAudioProcessorEditor::TwinsAudioProcessorEditor(TwinsAudioProcessor& p)
     };
     addAndMakeVisible(checkForUpdatesButton);
 
-    setSize(760, 560);
+    setSize(760, 600);
     setResizable(true, true);
-    setResizeLimits(620, 460, 1400, 960);
+    setResizeLimits(620, 500, 1400, 1000);
 }
 
 TwinsAudioProcessorEditor::~TwinsAudioProcessorEditor()
@@ -179,6 +193,14 @@ void TwinsAudioProcessorEditor::resized()
     placeBox(extensionBox, extensionLabel);
     placeBox(voicingBox, voicingLabel);
     placeBox(bassBox, bassLabel);
+
+    area.removeFromTop(8);
+    auto presetRow = area.removeFromTop(28);
+    presetBox.setBounds(presetRow.removeFromLeft(presetRow.getWidth() * 2 / 5).reduced(2, 0));
+    presetRow.removeFromLeft(4);
+    deletePresetButton.setBounds(presetRow.removeFromRight(70).reduced(2, 0));
+    savePresetButton.setBounds(presetRow.removeFromRight(70).reduced(2, 0));
+    presetNameEntry.setBounds(presetRow.reduced(2, 0));
 
     area.removeFromTop(8);
     auto toggleRow = area.removeFromTop(28);
@@ -245,6 +267,88 @@ void TwinsAudioProcessorEditor::attemptActivation()
         result.wasOk() ? juce::MessageBoxIconType::InfoIcon : juce::MessageBoxIconType::WarningIcon,
         "TWINS License",
         result.wasOk() ? "Thanks - TWINS is now licensed on this machine." : result.getErrorMessage());
+}
+
+void TwinsAudioProcessorEditor::refreshPresetList()
+{
+    presetList = processor.presets().allPresets();
+    std::sort(presetList.begin(), presetList.end(), [](const PresetInfo& a, const PresetInfo& b)
+    {
+        if (a.isFactory != b.isFactory)
+            return a.isFactory; // factory presets first
+        return a.name.compareIgnoreCase(b.name) < 0;
+    });
+
+    const auto previouslySelected = presetBox.getSelectedId() > 0
+        ? presetBox.getText() : juce::String();
+
+    presetBox.clear(juce::dontSendNotification);
+    int idToSelect = 0;
+    for (size_t i = 0; i < presetList.size(); ++i)
+    {
+        const auto& info = presetList[i];
+        const juce::String label = info.name + (info.isFactory ? "  [factory]" : "")
+                                  + (info.favorite ? "  *" : "");
+        const int itemId = static_cast<int>(i) + 1;
+        presetBox.addItem(label, itemId);
+        if (info.name == previouslySelected)
+            idToSelect = itemId;
+    }
+
+    if (idToSelect > 0)
+        presetBox.setSelectedId(idToSelect, juce::dontSendNotification);
+}
+
+void TwinsAudioProcessorEditor::loadSelectedPreset()
+{
+    const int selected = presetBox.getSelectedId();
+    if (selected <= 0 || static_cast<size_t>(selected) > presetList.size())
+        return;
+
+    const auto& info = presetList[static_cast<size_t>(selected - 1)];
+    juce::ValueTree tree;
+    if (processor.presets().loadPreset(info.name, tree))
+        processor.apvts.replaceState(tree);
+}
+
+void TwinsAudioProcessorEditor::saveCurrentAsPreset()
+{
+    const auto name = presetNameEntry.getText().trim();
+    if (name.isEmpty())
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon,
+            "TWINS Presets", "Type a name for the preset first.");
+        return;
+    }
+
+    if (processor.presets().savePreset(name, processor.apvts.copyState()))
+    {
+        presetNameEntry.clear();
+        refreshPresetList();
+    }
+    else
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon,
+            "TWINS Presets", "Couldn't save that preset.");
+    }
+}
+
+void TwinsAudioProcessorEditor::deleteSelectedPreset()
+{
+    const int selected = presetBox.getSelectedId();
+    if (selected <= 0 || static_cast<size_t>(selected) > presetList.size())
+        return;
+
+    const auto& info = presetList[static_cast<size_t>(selected - 1)];
+    if (info.isFactory)
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon,
+            "TWINS Presets", "Factory presets can't be deleted.");
+        return;
+    }
+
+    if (processor.presets().deletePreset(info.name))
+        refreshPresetList();
 }
 
 } // namespace twins

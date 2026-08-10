@@ -81,7 +81,12 @@ dev-only tool that drives a real `AudioProcessorValueTreeState`, so the
 files can't drift out of sync with the plugin's actual parameters) — see
 `docs/ARCHITECTURE.md` for the full table and honest packaging caveats
 (the bundle-resource path logic is written correctly but untested on a
-real Windows/macOS build).
+real Windows/macOS build). **`PluginEditor` now has a working preset
+browser** wired to `PresetManager` — a dropdown (factory presets first,
+tagged `[factory]`), a name field, and Save/Delete — selecting a preset
+calls `apvts.replaceState()`, which drives every other control on screen
+automatically since they're all already `AudioProcessorValueTreeState`
+attachments.
 
 `Source/Update` is the **Update Manager**: a manual "Check for Updates"
 button that fetches a small JSON manifest and reports whether a newer
