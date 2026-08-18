@@ -298,14 +298,24 @@
   }
   function handleNoteClient(note){
     const p=parseNote(note);
-    const client={name:p.name,status:'Prospecto',phone:p.phone,email:p.email,type:'',contact:'',address:p.address,notes:'Nota original: '+p.raw,createdAt:isoDate()};
-    saveEntity('clients',client);
-    const savedClient=db.clients.at(-1);
+    const normPhone=p.phone.replace(/\D/g,'');
+    let existing=normPhone?db.clients.find(c=>c.phone&&c.phone.replace(/\D/g,'')===normPhone):null;
+    if(!existing&&p.name&&p.name!=='Cliente sin nombre')existing=db.clients.find(c=>c.name.toLowerCase()===p.name.toLowerCase());
+    let savedClient;
+    if(existing){
+      existing.phone=existing.phone||p.phone;existing.email=existing.email||p.email;existing.address=existing.address||p.address;
+      existing.notes=(existing.notes?existing.notes+'\n':'')+'Nota adicional: '+p.raw;existing.updatedAt=new Date().toISOString();
+      save();savedClient=existing;
+    }else{
+      saveEntity('clients',{name:p.name,status:'Prospecto',phone:p.phone,email:p.email,type:'',contact:'',address:p.address,notes:'Nota original: '+p.raw,createdAt:isoDate()});
+      savedClient=db.clients.at(-1);
+    }
     const requestedDate=p.date||isoDate(),requestedTime=p.time||'10:00';
     const slot=findAvailableSlot(requestedDate,requestedTime);
     const changed=slot.date!==requestedDate||slot.time!==requestedTime;
     render();
-    toast(changed?`Cliente guardado. El horario solicitado estaba ocupado; se propone ${fmt(slot.date)} · ${slot.time}.`:`Cliente guardado. Horario disponible confirmado: ${fmt(slot.date)} · ${slot.time}.`);
+    const who=existing?'Cliente existente actualizado.':'Cliente guardado.';
+    toast(changed?`${who} El horario solicitado estaba ocupado; se propone ${fmt(slot.date)} · ${slot.time}.`:`${who} Horario disponible confirmado: ${fmt(slot.date)} · ${slot.time}.`);
     openModal('service',null,{clientId:savedClient.id,pest:p.pest,areas:p.address?`Domicilio: ${p.address}`:'',date:slot.date,time:slot.time,technician:db.settings.defaultTechnician,guaranteeDays:db.settings.warrantyDays,applicationNumber:'1ª aplicación',notes:'Cliente registrado desde nota rápida.'});
   }
   function useCatalog(id){const c=db.catalog.find(x=>x.id===id);if(!c)return;openModal('quote',null,{amount:c.price,areas:`${c.name} (${c.detail})`,notes:`Referencia de lista de precios: ${c.category} · ${c.name} · ${c.detail}.`,validUntil:addDays(isoDate(),db.settings.quoteValidity)})}
@@ -320,7 +330,7 @@
     if(!confirm(`¿Eliminar ${label}? Esta acción no se puede deshacer.`))return;db[arr]=db[arr].filter(x=>x.id!==id);save();render();toast('Registro eliminado')}
   function backup(){download(`FSP_CONTROL_RESPALDO_${isoDate()}.json`,JSON.stringify(db,null,2),'application/json')}
   function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-  function restore(file){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(x.version!==1||!Array.isArray(x.clients)||!Array.isArray(x.services))throw Error();if(!confirm('Esto reemplazará la información actual. ¿Continuar?'))return;db=Object.assign(emptyDB(),x);save();render();toast('Respaldo restaurado')}catch{toast('El archivo no es un respaldo válido.',true)}};r.readAsText(file)}
+  function restore(file){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(x.version!==1||!Array.isArray(x.clients)||!Array.isArray(x.services))throw Error();if(!confirm('Esto reemplazará la información actual. ¿Continuar?'))return;const base=emptyDB();const merged={...base,...x};['clients','quotes','services','products','payments','catalog'].forEach(k=>{if(!Array.isArray(merged[k]))merged[k]=base[k]});merged.settings={...base.settings,...(x.settings&&typeof x.settings==='object'?x.settings:{})};merged.counters={...base.counters,...(x.counters&&typeof x.counters==='object'?x.counters:{})};db=merged;save();render();toast('Respaldo restaurado')}catch{toast('El archivo no es un respaldo válido.',true)}};r.readAsText(file)}
   function csv(rows,cols){const line=v=>'"'+String(v??'').replaceAll('"','""')+'"';return '\ufeff'+[cols.map(c=>line(c[0])).join(','),...rows.map(r=>cols.map(c=>line(c[1](r))).join(','))].join('\n')}
   function seed(){if(!confirm('Los ejemplos reemplazarán los datos actuales. ¿Continuar?'))return;db=emptyDB();const c1={id:uid(),name:'Restaurante La Prueba',status:'Cliente',phone:'449 000 0000',email:'administracion@ejemplo.mx',type:'Restaurante',contact:'Administración',address:'Aguascalientes, Ags.',notes:'Revisar cocina y almacén',createdAt:isoDate()};const c2={id:uid(),name:'Colegio Ejemplo',status:'Prospecto',phone:'449 111 1111',email:'direccion@ejemplo.mx',type:'Escuela',contact:'Dirección',address:'Aguascalientes, Ags.',notes:'Preferencia en vacaciones',createdAt:isoDate()};db.clients=[c1,c2];const p={id:uid(),name:'Insecticida de prueba',lot:'LOTE-DEMO',stock:1000,minimum:200,unit:'ml',expiry:addDays(isoDate(),365),notes:'Dato ficticio'};db.products=[p];const q={id:uid(),folio:nextFolio('quote'),clientId:c2.id,status:'Pendiente',serviceType:'Preventivo',pest:'Preventivo general',createdAt:isoDate(),validUntil:addDays(isoDate(),10),areas:'Aulas, sanitarios, patios y bodega',amount:1700,deposit:0,notes:'Dato de demostración'};db.quotes=[q];const s={id:uid(),folio:nextFolio('service'),clientId:c1.id,status:'Programado',date:addDays(isoDate(),1),time:'10:00',technician:db.settings.defaultTechnician,pest:'Cucarachas / tecuejos',areas:'Cocina, almacén y perímetro',treatment:'Aplicación dirigida',productId:p.id,dose:'Según etiqueta',quantityUsed:60,amount:1100,guaranteeDays:30,nextVisit:'',notes:'Dato de demostración',recommendations:db.settings.recommendations};db.services=[s];save();render();go('dashboard');toast('Datos de ejemplo cargados')}
 
@@ -333,7 +343,7 @@
     if(b.dataset.editProduct)openModal('product',b.dataset.editProduct);if(b.dataset.deleteProduct)remove('products',b.dataset.deleteProduct,'el producto');
     if(b.dataset.editCatalog)openModal('catalog',b.dataset.editCatalog);if(b.dataset.deleteCatalog)remove('catalog',b.dataset.deleteCatalog,'el precio de referencia');if(b.dataset.useCatalog)useCatalog(b.dataset.useCatalog);
   });
-  ['clientSearch','quoteSearch','quoteFilter','serviceSearch','serviceFilter','productSearch'].forEach(id=>$('#'+id)?.addEventListener('input',render));
+  $('#clientSearch')?.addEventListener('input',renderClients);$('#quoteSearch')?.addEventListener('input',renderQuotes);$('#quoteFilter')?.addEventListener('input',renderQuotes);$('#serviceSearch')?.addEventListener('input',renderServices);$('#serviceFilter')?.addEventListener('input',renderServices);$('#productSearch')?.addEventListener('input',renderProducts);
   function renderGlobalSearch(q){const box=$('#globalSearchResults');if(!q){box.classList.add('hidden');box.innerHTML='';return}const ql=q.toLowerCase();const rows=db.clients.filter(c=>[c.name,c.phone,c.email,c.address].join(' ').toLowerCase().includes(ql)).slice(0,8);box.innerHTML=rows.length?rows.map(c=>`<div class="fr-item" data-find-client="${c.id}"><div><b>${esc(c.name)}</b><br><small class="muted">${esc(c.phone||'Sin teléfono')} · ${esc(c.address||'Sin dirección')}</small></div>${statusBadge(c.status)}</div>`).join(''):'<div class="finder-empty">Sin coincidencias. Verifica el nombre o registra un cliente nuevo.</div>';box.classList.remove('hidden')}
   function highlightClientRow(id){setTimeout(()=>{const row=$(`[data-edit-client="${id}"]`)?.closest('tr');if(row){row.style.outline='2px solid var(--green)';row.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>row.style.outline='',1600)}},40)}
   $('#globalSearch').addEventListener('input',e=>renderGlobalSearch(e.target.value.trim()));
