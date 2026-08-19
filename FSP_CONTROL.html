@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b0e0c">
   <title>FSP Control — Fumigación Sin Plaga</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="FSP Control">
   <style>
     :root{
       --bg:#090c0a;--panel:#111612;--panel2:#171d18;--line:#263029;--text:#f2f6f3;
@@ -357,6 +363,7 @@
   $('#exportServicesCsv').onclick=()=>download('servicios_fsp.csv',csv(db.services,[['Folio',r=>r.folio],['Fecha',r=>r.date],['Cliente',r=>clientName(r.clientId)],['Plaga',r=>r.pest],['Áreas',r=>r.areas],['Técnico',r=>r.technician],['Importe',r=>r.amount],['Estado',r=>r.status]]),'text/csv');
   $('#printReport').onclick=()=>printWindow('Resumen operativo',`<h1>Resumen operativo</h1><p><b>Clientes:</b> ${db.clients.length}</p><p><b>Cotizaciones:</b> ${db.quotes.length}</p><p><b>Servicios:</b> ${db.services.length}</p><p><b>Total cobrado:</b> ${money(db.payments.reduce((a,p)=>a+Number(p.amount),0))}</p>`);
   $('#todayText').textContent=new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});render();
+  if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 })();
 </script>
 </body>

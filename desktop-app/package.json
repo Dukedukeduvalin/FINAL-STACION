@@ -1,0 +1,44 @@
+{
+  "name": "fsp-control-desktop",
+  "version": "1.0.0",
+  "description": "FSP Control — Fumigación Sin Plaga (app de escritorio)",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "sync": "node scripts/sync-app.js",
+    "prestart": "npm run sync",
+    "start": "electron .",
+    "predist:win": "npm run sync",
+    "dist:win": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "mx.fumigacionsinplaga.fspcontrol",
+    "productName": "FSP Control",
+    "asar": true,
+    "files": [
+      "main.js",
+      "app/FSP_CONTROL.html",
+      "assets/icon.ico"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
