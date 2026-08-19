@@ -1,0 +1,58 @@
+name: FSP Control - App de escritorio (Windows)
+
+on:
+  push:
+    paths:
+      - "FSP_CONTROL.html"
+      - "desktop-app/**"
+      - ".github/workflows/fsp-control-desktop.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop-app
+    steps:
+      - name: Descargar el código del proyecto
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Copiar FSP_CONTROL.html al empaquetado
+        run: npm run sync
+
+      - name: Generar instalador y versión portable (.exe)
+        run: npm run dist:win
+
+      - name: Publicar los .exe generados (artifact del workflow)
+        uses: actions/upload-artifact@v4
+        with:
+          name: FSP-Control-Windows
+          path: |
+            desktop-app/dist/*.exe
+          retention-days: 30
+
+      - name: Publicar los .exe en un GitHub Release descargable
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: fsp-control-desktop-latest
+          name: "FSP Control — App de escritorio (Windows)"
+          body: |
+            Build automático del instalador y la versión portable de FSP Control para Windows.
+            Se genera desde el commit ${{ github.sha }} en la rama ${{ github.ref_name }}.
+            Este release se reemplaza en cada nuevo build.
+          prerelease: true
+          files: desktop-app/dist/*.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
